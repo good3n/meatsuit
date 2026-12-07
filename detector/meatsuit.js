@@ -711,7 +711,7 @@ const CITATION_LEAK = [
 ];
 
 // ---------------------------------------------------------------------------
-// Normalization — undo common bypass tricks; their presence is corroborating evidence.
+// Normalization: undo common bypass tricks. Their presence is corroborating evidence.
 // ---------------------------------------------------------------------------
 
 const HOMOGLYPHS = {
@@ -719,15 +719,53 @@ const HOMOGLYPHS = {
   'х': 'x', 'у': 'y', 'і': 'i', 'ο': 'o',
 };
 
+// A bypass is a character planted inside a Latin word to break a match: "del<ZWSP>ve", or
+// "delve" spelled with a Cyrillic "е". Position is the whole test. The same characters turn up
+// in honest text all the time: a zero-width joiner holds a compound emoji together, a
+// byte-order mark opens a file saved by a Windows editor, and a Russian or Greek word is made
+// of the very letters in the table above. None of those sit between Latin letters, so none of
+// them count.
+const ZERO_WIDTH = /[​‌‍⁠﻿]/;
+const ANY_LETTER = /\p{L}/u;
+const LATIN_LETTER = /[A-Za-zÀ-ÖØ-öø-ɏ]/;
+const latinish = (ch) => LATIN_LETTER.test(ch) || Boolean(HOMOGLYPHS[ch]);
+
 function normalize(text) {
   let flags = 0;
-  const zw = /[​‌‍⁠﻿]/g;
-  if (zw.test(text)) { flags |= 1; text = text.replace(zw, ''); }
-  let mapped = '';
-  for (const ch of text) {
-    if (HOMOGLYPHS[ch]) { mapped += HOMOGLYPHS[ch]; flags |= 2; }
-    else mapped += ch;
+
+  // Zero-width characters are always stripped, so they can never split a match. A run counts
+  // as a bypass only with a letter on both sides. U+200C and U+200D are ordinary spelling in
+  // Persian and several Indic scripts, so those two also need a Latin letter (or a look-alike
+  // of one) beside them.
+  let stripped = '';
+  let i = 0;
+  while (i < text.length) {
+    if (!ZERO_WIDTH.test(text[i])) { stripped += text[i]; i += 1; continue; }
+    let end = i;
+    while (end < text.length && ZERO_WIDTH.test(text[end])) end += 1;
+    const left = i > 0 ? text[i - 1] : '';
+    const right = end < text.length ? text[end] : '';
+    if (left && right && ANY_LETTER.test(left) && ANY_LETTER.test(right)) {
+      const besideLatin = latinish(left) || latinish(right);
+      for (let k = i; k < end; k += 1) {
+        const joiner = text[k] === '‌' || text[k] === '‍';
+        if (!joiner || besideLatin) flags |= 1;
+      }
+    }
+    i = end;
   }
+
+  // A look-alike letter is mapped back, and counted, only when its word also holds a Latin
+  // letter. A word written wholly in Cyrillic or Greek is left as the author wrote it.
+  const mapped = stripped.replace(/\p{L}+/gu, (word) => {
+    if (!LATIN_LETTER.test(word)) return word;
+    let out = '';
+    for (const ch of word) {
+      if (HOMOGLYPHS[ch]) { out += HOMOGLYPHS[ch]; flags |= 2; }
+      else out += ch;
+    }
+    return out;
+  });
   return { text: mapped, bypassFlags: flags };
 }
 

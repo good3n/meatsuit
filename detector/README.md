@@ -53,7 +53,9 @@ In the browser, load the file with a `<script>` tag and use `window.meatsuit.sca
 - Em-dash detection runs on prose only.
 - Title-case-heading detection is suppressed in `--context technical`.
 - Bypass tricks (zero-width characters, Cyrillic/Greek look-alikes) are normalized away and
-  recorded as corroborating evidence rather than letting the text slip through.
+  recorded as corroborating evidence rather than letting the text slip through. Only a
+  character planted inside a Latin word counts. An emoji joiner, a byte-order mark, and a word
+  written wholly in Cyrillic or Greek set no flag.
 
 ## Tests
 

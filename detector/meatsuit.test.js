@@ -813,6 +813,44 @@ test('homoglyph bypass is undone and counted as evidence', () => {
   assert.ok(r.bypassFlags & 2, 'should record a homoglyph bypass flag');
 });
 
+test('a zero-width character inside a word is undone and counted as evidence', () => {
+  const r = scan('We need to del​ve into the quarterly numbers before the big meeting on Friday.');
+  assert.ok(typesIn(r).has('tier1'), 'zero-width "delve" should still flag tier1');
+  assert.ok(r.bypassFlags & 1, 'should record a zero-width bypass flag');
+  const joined = scan('We need to del‍ve into the quarterly numbers before the big meeting on Friday.');
+  assert.ok(joined.bypassFlags & 1, 'a joiner between Latin letters is a bypass too');
+});
+
+test('zero-width characters outside a word are not a bypass', () => {
+  for (const text of [
+    // Emoji built with a zero-width joiner, mid-sentence and at the end.
+    'We shipped the fix on Tuesday \u{1F469}‍\u{1F4BB} and the team went home early. Nobody complained about the rollout afterwards.',
+    'Nobody complained about the rollout afterwards, and the whole team went home early \u{1F468}‍\u{1F469}‍\u{1F467}',
+    // A byte-order mark at the start of the file.
+    '﻿We shipped the fix on Tuesday and the team went home early. Nobody complained about the rollout afterwards.',
+    // A zero-width space left before a line break.
+    'We shipped the fix on Tuesday and the team went home early.​\nNobody complained about the rollout afterwards.',
+    // A non-joiner between Persian letters is ordinary spelling.
+    'The sign over the bakery door read می‌خواهم and nobody in the queue could tell me what it meant.',
+  ]) {
+    const r = scan(text);
+    assert.strictEqual(r.bypassFlags, 0, `no bypass flag expected: ${JSON.stringify(text)}`);
+    assert.strictEqual(r.issues.length, 0, `should stay clean: ${JSON.stringify(text)}`);
+  }
+});
+
+test('a word written wholly in Cyrillic or Greek is not a homoglyph bypass', () => {
+  const { normalize } = require('./meatsuit.js');
+  for (const text of [
+    'My grandmother signed every letter Бабушка, and we kept all of them in a tin on the shelf above the stove.',
+    'The inscription over the gate reads λόγος and the guide spent ten minutes on what it meant.',
+  ]) {
+    const r = scan(text);
+    assert.strictEqual(r.bypassFlags, 0, `no bypass flag expected: ${text}`);
+    assert.strictEqual(normalize(text).text, text, 'the word should be left as written');
+  }
+});
+
 test('text under 10 words is not scored', () => {
   const r = scan('Delve into the vibrant tapestry.');
   assert.strictEqual(r.label, 'Too short to score');
