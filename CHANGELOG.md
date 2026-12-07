@@ -3,6 +3,25 @@
 All notable changes to meatsuit are recorded here. Versions follow
 [semantic versioning](https://semver.org/).
 
+## [1.19.1] - 2026-12-07
+
+The bypass warning fired on honest text. An emoji built with a zero-width joiner, a file that
+opens with a byte-order mark, and a Russian or Greek word in an English sentence each printed
+"bypass tricks detected" and set `bypassFlags`. Corpus scores are unchanged: the ChatGPT grief
+post stays at Some (7.8) and the NIH articles at Light (0.5 and 2.4).
+
+### Detector
+- Zero-width characters are still stripped everywhere, but flag 1 is set only when the run has
+  a letter on both sides. U+200C and U+200D also need a Latin letter beside them, since both
+  are ordinary spelling in Persian and several Indic scripts.
+- A look-alike letter is mapped back and sets flag 2 only when its word also holds a Latin
+  letter. A word written wholly in Cyrillic or Greek is left as the author wrote it.
+- A zero-width space or a Cyrillic "е" inside a Latin word is still undone, still matched by
+  the vocabulary lists, and still flagged.
+
+### References
+- `detector/README.md` and `README.md` say which positions count.
+
 ## [1.19.0] - 2026-11-23
 
 Three shapes scored Clean. The suspense hook that delays a claim by one beat ("The catch?",

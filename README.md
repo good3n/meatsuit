@@ -114,7 +114,8 @@ const result = scan("In today's fast-paced world, we leverage robust solutions."
 ```
 
 It normalizes common bypass tricks (zero-width characters, look-alike letters) and treats their
-presence as corroborating evidence. Vocabulary is flagged in three tiers (always, on clustering,
+presence inside a Latin word as corroborating evidence. Emoji joiners, a byte-order mark, and
+words in Cyrillic or Greek are left alone. Vocabulary is flagged in three tiers (always, on clustering,
 or on density) so single legitimate uses pass. Every issue type is documented in
 [detector/CATEGORIES.md](detector/CATEGORIES.md), and a test enforces that the docs and code
 never drift. See [detector/README.md](detector/README.md).
